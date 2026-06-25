@@ -1,0 +1,23 @@
+{
+  "art_prompt": "loose hand-drawn cartoon illustration on a pure white background, a friendly cartoon man wearing a wide-brim bucket hat, mirrored aviator sunglasses and a khaki multi-pocket utility vest over a white tee, light stubble, smiling and pointing to his right, lots of empty white space on the right half, clean black ink linework",
+  "width": 1280,
+  "height": 720,
+  "steps": 8,
+  "seed": 11,
+  "font": "Bradley Hand, Marker Felt, Comic Sans MS, sans-serif",
+  "boxes": [
+    {"x": 760, "y": 120, "w": 300, "h": 84, "stroke": "#1a1a1a", "rx": 12, "width": 3}
+  ],
+  "lines": [
+    {"x1": 760, "y1": 120, "x2": 1060, "y2": 204, "color": "#e23b2e", "width": 6},
+    {"x1": 1060, "y1": 120, "x2": 760, "y2": 204, "color": "#e23b2e", "width": 6}
+  ],
+  "arrows": [
+    {"x1": 700, "y1": 360, "x2": 860, "y2": 360, "color": "#f08a24", "width": 5}
+  ],
+  "labels": [
+    {"text": "password", "x": 910, "y": 175, "size": 40, "color": "#1a1a1a", "anchor": "middle"},
+    {"text": "Face ID", "x": 900, "y": 350, "size": 40, "color": "#2f6df0", "anchor": "start"},
+    {"text": "no password, no seed", "x": 900, "y": 470, "size": 50, "color": "#f08a24", "anchor": "start", "underline": true}
+  ]
+}
