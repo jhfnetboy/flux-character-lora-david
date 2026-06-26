@@ -23,10 +23,12 @@ mirrored aviator sunglasses, khaki multi-pocket utility vest, light stubble.
 |---|---|
 | Base model | FLUX.2-klein-4B (4-bit MLX, local, ~4.3GB) |
 | Trainer | [`mflux`](https://github.com/filipstrand/mflux) `mflux-train` (MLX, Apple Silicon) |
-| Dataset | 6 style-consistent comic Davids + captions (trigger word `dvdcto`) |
-| Config | rank-16 LoRA, 60 epochs × 6 imgs = 360 iterations |
-| Hardware | Apple M1 Max / 64GB · ~3.5 hours · final loss ≈ 0.20 |
-| Result | `lora/david-comic-lora.safetensors` (92MB) |
+| Dataset | 8 **clean, isolated** comic Davids on plain white (trigger word `dvdcto`) |
+| Config | rank-16 LoRA, **25 epochs** × 8 imgs = 200 iterations |
+| Hardware | Apple M1 Max / 64GB · ~2.7 hours |
+| Result | `lora/david-comic-lora.safetensors` (92MB, round-2 clean version) |
+
+> **This took two rounds — and the failure is the most useful lesson here.** See §3.5.
 
 ---
 
@@ -54,18 +56,38 @@ can watch it learn:
 
 ## 3. The result — same David, brand-new poses
 
-Generated with the trained LoRA + trigger word `dvdcto`, in **poses that were not in the
-training set** — proving cross-image character consistency:
+Generated with the round-2 LoRA + trigger word `dvdcto` (at `--lora-scales 0.8`), in
+**poses that were not in the training set** — proving cross-image character consistency:
 
-| "sitting at a laptop, typing" | "giving a big thumbs up" |
-|---|---|
-| ![r1](results/result-newpose-laptop.png) | ![r2](results/result-newpose-thumbsup.png) |
+| "sitting at a laptop" | "thumbs up" | "waving, walking" |
+|---|---|---|
+| ![r1](results/result-laptop.png) | ![r2](results/result-thumbsup.png) | ![r3](results/result-waving.png) |
 
-**Honest assessment**
-- ✅ Works: reliably reproduces the same David character across new poses — what prompts alone can't do.
-- ⚠️ Stray marks/boxes sometimes appear (training crops had leftover diagram fragments). Fix: crop cleaner, pure-white-background character images.
-- ⚠️ Loose/sketchy linework (matches the loose comic style we trained on). Tune with `--lora-scales 0.7–0.8` or add cleaner samples.
-- ⚠️ Still can't render text — by design. Text is added by hybrid-panel.
+Clean, isolated, and unmistakably the same David every time — bucket hat, mirrored
+sunglasses, multi-pocket vest, light stubble. **Character consistency achieved.**
+
+## 3.5 The failure that taught us everything (round 1 → round 2)
+
+Our **first** attempt produced a **monster**: a distorted David surrounded by floating
+boxes and gibberish speech bubbles.
+
+![round 1 monster vs round 2 clean](results/round1-monster-vs-round2-clean.png)
+*Left: round-1 (epoch 360) — overfit + dirty data. Right: round-2 (epoch 200) — clean.*
+
+Two root causes, two fixes — **all the optimizations that matter for a small character LoRA**:
+
+| Problem (round 1) | Why it broke | Fix (round 2) |
+|---|---|---|
+| **Dirty dataset** — training crops still had diagram boxes, arrows, text and speech bubbles next to David | The LoRA learned the *clutter* as part of "David" → scattered boxes everywhere | **Clean, isolated data**: 8 Davids alone on plain white, no boxes/text. (We generated these from the round-1 LoRA at low `--lora-scales 0.7` with an "isolated, no boxes" prompt, then hand-picked the cleanest — self-distillation to clean up.) |
+| **Overfitting** — 60 epochs on 6 images; the final checkpoint memorized noise | More epochs ≠ better; loss plateaued at ~0.20 and quality *degraded* | **Fewer epochs (25), checkpoint every 10**, then **pick the best checkpoint by eye** — not blindly the last one |
+
+Plus: captions emphasize `isolated on plain white background, no text`; inference at
+`--lora-scales 0.8` (not 1.0) to avoid dragging in residual style.
+
+**Takeaways for any small character LoRA:** (1) data cleanliness beats everything — one
+stray box in the crops poisons the result; (2) don't over-train a few-image LoRA; (3) save
+intermediate checkpoints and pick the best, the last is often overfit; (4) it still can't
+render text — that's by design, handled by **hybrid-panel** below.
 
 ---
 
@@ -145,8 +167,8 @@ Full step-by-step (Chinese): [`docs/TRAINING-zh.md`](docs/TRAINING-zh.md).
 .
 ├── README.md                          # this file
 ├── config.json                        # the exact training config used
-├── data/                              # 6 training images + captions + preview.txt
-├── progression/                       # preview images, epoch 0 → 360 (the learning curve)
+├── data/                              # 8 clean training images + captions + preview.txt (round-2)
+├── progression/                       # preview images: round-1 epochs 0→360 + round-2 epoch 200
 ├── results/                           # new-pose generations made with the trained LoRA
 ├── lora/david-comic-lora.safetensors  # the trained LoRA (the result, 92MB, via Git LFS)
 ├── train-loss.json                    # per-step loss
